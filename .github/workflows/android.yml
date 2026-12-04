@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths: ['www/index.html', 'tools/**', 'package.json', 'capacitor.config.json', '.github/workflows/android.yml']
+    paths: ['www/parts/READY']
   workflow_dispatch:
 
 permissions:
@@ -14,8 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: App file must exist
-        run: test -s www/index.html
+      - name: Assemble app from parts and verify fingerprint
+        run: |
+          cat www/parts/p*.html > www/index.html
+          echo "ddced5e3efa262391c5c3e410b75bea66b484bcdabff1a791334d8f1cc7e15b1  www/index.html" | sha256sum -c -
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
@@ -26,7 +28,7 @@ jobs:
       - run: npx cap add android
       - run: python tools/patch_android.py ${{ github.run_number }}
       - run: npx cap sync android
-      - name: Keep the same debug signing key between builds (so updates install over each other)
+      - name: Keep the same debug signing key between builds
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
@@ -42,4 +44,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Javis.apk --title "Javis (build ${{ github.run_number }})" --notes "Debug-signed APK, build ${{ github.run_number }}. Install on Android: allow 'install unknown apps' for your browser, then open Javis.apk."
+          gh release create latest Javis.apk --title "Javis (build ${{ github.run_number }})" --notes "Debug-signed APK, build ${{ github.run_number }}."

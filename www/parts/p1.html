@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a14">
+<link rel="manifest" href="manifest.json">
+<title>JAVIS</title>
+<style>
+:root{--bg:#050a14;--pn:#0a1424;--ink:#d8f6ff;--mut:#6f93a8;--c:#19e3ff;--c2:#2b7bff;--ok:#3dffb0;--bad:#ff5d73;--ln:#12394d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0,#0b2038 0,var(--bg) 60%);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column;height:100%;background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(#19e3ff10 1px,transparent 1px),linear-gradient(90deg,#19e3ff10 1px,transparent 1px);background-size:28px 28px;z-index:0}
+header,#main,nav{position:relative;z-index:1}
+header{padding:9px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ln);font:600 13px ui-monospace,monospace;letter-spacing:.25em;color:var(--c)}
+#st{font-weight:400;letter-spacing:.05em;color:var(--mut);font-size:11px}
+#main{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+nav{display:flex;border-top:1px solid var(--ln);background:#050a14ee}
+nav button{flex:1;padding:12px 2px;background:none;border:0;color:var(--mut);font:600 11px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;min-height:50px}
+nav button.on{color:var(--c);box-shadow:inset 0 2px 0 var(--c)}
+.pn{background:#0a1424cc;border:1px solid var(--ln);border-radius:6px;padding:10px 12px;position:relative}
+.pn:before,.pn:after{content:"";position:absolute;width:10px;height:10px;border:2px solid var(--c);opacity:.7}
+.pn:before{top:-1px;left:-1px;border-right:0;border-bottom:0}.pn:after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.lb{font:600 10px ui-monospace,monospace;letter-spacing:.2em;color:var(--mut);text-transform:uppercase;margin-bottom:4px}
+.tx{white-space:pre-wrap;overflow-wrap:anywhere}.mut{color:var(--mut);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+button.s,button.p,a.s,select,input,textarea{font:inherit;color:var(--ink);background:#0a1a2c;border:1px solid var(--ln);border-radius:8px;padding:9px 12px;min-height:44px}
+button.s,a.s{display:inline-flex;align-items:center;text-decoration:none;font-size:13px}
+button.p{background:linear-gradient(135deg,var(--c),var(--c2));color:#021019;border:0;font-weight:700}
+button.on{border-color:var(--c);color:var(--c)}
+textarea,input[type=text],input[type=password]{flex:1;min-width:0}
+.row{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;flex-shrink:0}.chips button{white-space:nowrap;min-height:38px;padding:6px 11px}
+.b{padding:8px 11px;border-radius:8px;max-width:94%;border:1px solid var(--ln);background:#0a1424}
+.b.u{align-self:flex-end;border-color:var(--c2);background:#0b2347}
+.log{display:flex;flex-direction:column;gap:8px}
+.core{display:flex;flex-direction:column;align-items:center;gap:2px}
+canvas{width:min(78vw,300px);height:min(78vw,300px)}
+#stl{font:600 12px ui-monospace,monospace;letter-spacing:.3em;color:var(--c)}
+#live{min-height:20px;color:var(--mut);font-size:13px;text-align:center}
+#mic{width:84px;height:84px;border-radius:50%;font-size:30px;padding:0;justify-content:center;border:2px solid var(--c);box-shadow:0 0 18px #19e3ff55}
+#mic.act{background:var(--c);color:#021019;box-shadow:0 0 30px var(--c)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.item .tx{flex:1;min-width:130px}
+#toast{position:fixed;left:12px;right:12px;bottom:70px;z-index:5;background:#0a1a2c;border:1px solid var(--c);border-radius:8px;padding:9px 12px;display:none}
+.sw{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid var(--ln);min-height:38px}
+#stopf{position:fixed;right:14px;bottom:76px;z-index:6;display:none;background:var(--bad);color:#fff;border:0;border-radius:30px;padding:12px 18px;font-weight:700;min-height:48px;font-size:15px}
+#boot{position:fixed;inset:0;z-index:9;background:#02060c;color:var(--c);font:13px/1.9 ui-monospace,monospace;letter-spacing:.12em;padding:22vh 8vw;white-space:pre}
+html[data-th="modern"]{--bg:#101214;--pn:#181b1f;--ink:#e9ecef;--mut:#8d96a0;--ln:#2a2f36}
+html[data-th="modern"] body{background:#101214}html[data-th="modern"] body:before{display:none}
+html[data-th="modern"] .pn:before,html[data-th="modern"] .pn:after{display:none}html[data-th="modern"] .pn{border-radius:14px;background:#181b1f}
+html[data-th="low"]{--bg:#000;--pn:#000;--ink:#fff;--mut:#cfd6dd;--ln:#5a6670}
+html[data-th="low"] body{background:#000}html[data-th="low"] body:before{display:none}
+</style></head><body>
+<header><span>JAVIS // CORE</span><span id="st"></span></header>
+<div id="main"></div><nav id="nav"></nav><div id="toast"></div><button id="stopf">■ STOP</button>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const use=n=>(window.claude&&claude.use)?claude.use(n).catch(()=>null):Promise.resolve(null);
+const Cap=(window.Capacitor&&Capacitor.Plugins)||{};
+//<INTENT>
+const WAKE=/^\s*(?:hey|ok|okay)?[\s,]*(?:javis|jarvis|jarvas|javes)\b[\s,.:-]*/i;
+const NAVS={home:"home",research:"research",business:"business",planning:"planning",writing:"writing",coding:"coding",code:"coding",task:"tasks",tasks:"tasks",project:"proj",projects:"proj",memory:"mem",notes:"mem",settings:"set",agents:"agents",files:"files",system:"sys",voice:"voice",conversation:"chat",chat:"chat"};
+const DAYS=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+function dueOf(s,now){s=s.toLowerCase();const d=new Date(now);let off=null;
+ if(/\btoday\b/.test(s))off=0;else if(/\btomorrow\b/.test(s))off=1;else if(/\bnext week\b/.test(s))off=7;
+ else for(let i=0;i<7;i++)if(new RegExp("\\b"+DAYS[i]+"\\b").test(s)){off=(i-d.getDay()+7)%7||7;break}
+ if(off===null)return"";d.setDate(d.getDate()+off);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function intent(raw,now){
+ const t=String(raw||"").replace(WAKE,"").replace(/[.!?]+$/,"").trim(),l=t.toLowerCase();let m;
+ if(!l)return{k:"wake"};

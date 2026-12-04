@@ -3,7 +3,7 @@ name: Deploy web app (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ['www/index.html', 'www/sw.js', 'www/manifest.json', 'tools/**', '.github/workflows/pages.yml']
+    paths: ['www/parts/READY']
   workflow_dispatch:
 
 permissions:
@@ -23,8 +23,10 @@ jobs:
       url: ${{ steps.dep.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: App file must exist
-        run: test -s www/index.html
+      - name: Assemble app from parts and verify fingerprint
+        run: |
+          cat www/parts/p*.html > www/index.html
+          echo "ddced5e3efa262391c5c3e410b75bea66b484bcdabff1a791334d8f1cc7e15b1  www/index.html" | sha256sum -c -
       - run: pip install pillow && python tools/prepare_web.py ${{ github.run_number }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
