@@ -1,0 +1,7 @@
+{
+  "appId": "za.javis.app",
+  "appName": "Javis",
+  "webDir": "www",
+  "backgroundColor": "#050a14",
+  "android": { "allowMixedContent": false }
+}
