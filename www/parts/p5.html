@@ -1,0 +1,70 @@
+ const fi=h("input");fi.type="file";fi.accept=".txt,.md,.csv,.json,.html,.js,.py,.pdf,image/*";
+ fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(/^text\/|json|csv|\.(md|js|py|html)$/i.test(f.type+f.name)){let t=await f.text();if(t.length>20000)t=t.slice(0,20000)+"\n[truncated]";att={name:f.name,text:t}}
+  else if(/pdf|image/.test(f.type)){if(f.size>3e6){toast("File over 3 MB");return}if(hasSample){toast("Claude view can't read PDFs or images; use text files");return}const b=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(String(x.result).split(",")[1]);x.readAsDataURL(f)});att={name:f.name,mime:f.type,b64:b}}
+  else{toast("Unsupported file type");return}render()};c.append(fi);m.append(c);
+ if(att){const a=h("div","pn item");a.append(h("div","tx","📎 "+att.name));const g=h("button","p","Ask about it");g.onclick=()=>{tab="chat";draft="Summarise this file and list key points.";render()};const x=h("button","s","✕");x.onclick=()=>{att=null;render()};a.append(g,x);m.append(a)}}
+function vVoice(m){const c=h("div","pn");c.append(h("div","lb","Voice status"));
+ c.append(h("div",V.mode==="none"?"bad":"ok","Input: "+({android:"Android speech recognizer",claude:"Claude dictation",browser:"Browser speech recognition",none:"unavailable in this view (use keyboard mic)"})[V.mode]));
+ c.append(h("div",(Cap.TextToSpeech||window.speechSynthesis)?"ok":"bad","Output: "+(Cap.TextToSpeech?"Android text-to-speech":window.speechSynthesis?"browser speech":"unavailable")));
+ c.append(h("div","mut","“Hey Javis” works as a spoken prefix while the app is open and listening. There is no background wake word and no hidden listening: the mic runs only after you tap it (or turn on Hands-free) and the core shows LISTENING."));m.append(c);
+ const rr=h("div","row");const rt=h("input");rt.type="range";rt.min=.6;rt.max=1.6;rt.step=.1;rt.value=S.rate;rt.onchange=()=>{S.rate=Number(rt.value);save()};const ts=h("button","s","Test voice");ts.onclick=()=>speak("Javis online. Voice output is working.",true);rr.append(h("span","mut","Speed"),rt,ts);m.append(rr);
+ m.append(h("div","lb","Tap a command to run it"));const g=h("div","chips");g.style.flexWrap="wrap";
+ ["open tasks","open research","show my pending tasks","add a task for tomorrow to call the supplier","remember this decision we start small","find notes about business","plan my day","activate coding agent","return to javis","repeat that","stop"].forEach(x=>{const b=h("button","s",x);b.onclick=()=>heard(x);g.append(b)});m.append(g)}
+async function selfTest(o){const L=[],a=(n,ok,d)=>L.push((ok?"✓ ":"✗ ")+n+(d?" — "+d:""));
+ try{localStorage.setItem("jp","1");a("Storage",localStorage.getItem("jp")==="1");localStorage.removeItem("jp")}catch(e){a("Storage",false,"blocked: export backups")}
+ a("Voice input",V.mode!=="none",V.mode);a("Voice output",!!(Cap.TextToSpeech||window.speechSynthesis));a("Native app (Capacitor)",!!window.Capacitor,window.Capacitor?"":"running as web page");
+ try{const r=await askAI("Reply with exactly: OK","quick");a("AI call",/ok/i.test(r),AIS&&AIS.m)}catch(e){a("AI call",false,e.message)}
+ o.textContent=L.join("\n");render()}
+function vSys(m){const c=h("div","pn");c.append(h("div","lb","System"));
+ c.append(h("div",AIS?AIS.ok?"ok":"bad":"mut","AI: "+(AIS?(AIS.ok?"verified · "+AIS.m+" · "+new Date(AIS.at).toLocaleTimeString():"last call failed · "+AIS.m):hasSample?"Claude available, not yet verified":gkey()?"Gemini key set, not yet verified":"not connected")));
+ c.append(h("div",storeOK?"ok":"bad",storeOK?"Storage: saving on this device":"Storage blocked"));c.append(h("div","mut","AI calls this session: "+S.calls+" · memories "+S.mem.length+" · tasks "+S.tasks.length));
+ const age=S.bk?Math.floor((Date.now()-S.bk)/864e5):null;c.append(h("div",age===null||age>7?"mut bad":"mut",age===null?"No backup exported yet":"Last backup "+age+" day(s) ago"));m.append(c);
+ const o=h("div","pn mut tx","Run the self-test to check AI, voice and storage on this device.");const b=h("button","p","Run self-test");b.onclick=()=>{o.textContent="Running…";selfTest(o)};m.append(b,o)}
+function vApp(m){const c=h("div","pn");c.style.cssText+=";display:flex;flex-direction:column;gap:8px";c.append(h("div","lb","Appearance"));
+ const row=(lab,items,get,set)=>{const r=h("div","chips");r.style.flexWrap="wrap";r.append(h("span","mut",lab+" "));items.forEach(([v,l])=>{const b=h("button",get()===v?"s on":"s",l);b.onclick=()=>{set(v);save();applyTheme();render()};r.append(b)});c.append(r)};
+ row("Theme",[["hud","Javis HUD"],["modern","Modern"],["low","Low-power"]],()=>S.th,v=>{S.th=v;if(v==="low")S.anim="off"});
+ row("Animation",[["full","Full"],["reduced","Reduced"],["off","Off"]],()=>S.anim,v=>S.anim=v);
+ const sw=h("div","chips");sw.append(h("span","mut","Accent "));[["#19e3ff","#2b7bff"],["#ffb020","#ff6a00"],["#3dffb0","#14b8a6"],["#ff4fd8","#7a5cff"]].forEach(([a,b])=>{const x=h("button","sw");x.style.background="linear-gradient(135deg,"+a+","+b+")";if(S.acc===a)x.style.borderColor="#fff";x.onclick=()=>{S.acc=a;S.acc2=b;save();applyTheme();render()};sw.append(x)});c.append(sw);
+ c.append(h("div","lb","Voice"));
+ row("Spoken replies",[[true,"On"],[false,"Off"]],()=>S.spk,v=>S.spk=v);
+ row("Style",[["calm","Calm"],["pro","Professional"],["energetic","Energetic"]],()=>S.vs,v=>S.vs=v);
+ try{const vs=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));if(vs.length){const sel=h("select");sel.append(new Option("Default voice",""));vs.forEach(v=>sel.append(new Option(v.name+" ("+v.lang+")",v.name,false,v.name===S.vn)));sel.onchange=()=>{S.vn=sel.value;save()};c.append(sel)}}catch(e){}
+ const t=h("button","s","Test voice");t.onclick=()=>speak("Javis online. This is how I sound.",true);c.append(t);m.append(c)}
+function vSet(m){vApp(m);const c=h("div","pn");c.style.cssText+=";display:flex;flex-direction:column;gap:8px";c.append(h("div","lb","AI connection"));
+ c.append(h("div","mut","Inside Claude, Javis uses Claude automatically. As an installed app it needs your own free Gemini key from aistudio.google.com (no card). The key stays on this phone and is sent only to Google. On Google’s free tier your prompts may be used to improve its products."));
+ const k=h("input");k.type="password";k.placeholder=gkey()?"Key saved (hidden)":"Paste Gemini key";const sv=h("button","p","Save key");sv.onclick=()=>{if(k.value.trim()){try{localStorage.setItem(KK,k.value.trim())}catch(e){}k.value="";toast("Key saved on this device");render()}};
+ const cl=h("button","s","Remove key");cl.onclick=()=>{try{localStorage.removeItem(KK)}catch(e){}render()};c.append(k,sv,cl);m.append(c);
+ const b=h("div","pn");b.style.cssText+=";display:flex;flex-direction:column;gap:8px";b.append(h("div","lb","Backup (key is never included)"));
+ const ex=h("button","s","Export file");ex.onclick=async()=>{const data=JSON.stringify(S,null,1),d=await use("downloads");try{if(d)await d.save({filename:"javis-backup.json",data});else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="javis-backup.json";a.click()}S.bk=Date.now();save();toast("Backup exported")}catch(e){toast("Export failed; use Copy backup")}};
+ const cp=h("button","s","Copy backup text");cp.onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));S.bk=Date.now();save();toast("Copied. Paste it somewhere safe.")}catch(e){toast("Copy blocked")}};
+ const ta=h("textarea");ta.rows=2;ta.placeholder="Paste backup text to restore…";
+ const imp=x=>{try{const d=JSON.parse(x);if(!Array.isArray(d.mem)||!Array.isArray(d.tasks))throw 0;if(confirm("Replace current data with this backup?")){S=Object.assign(blank(),d);save();render()}}catch(e){toast("Not a valid Javis backup")}};
+ const rs=h("button","s","Restore from text");rs.onclick=()=>imp(ta.value);const fi=h("input");fi.type="file";fi.accept=".json";fi.onchange=async()=>imp(await fi.files[0].text());
+ const wp=h("button","s","Erase all data");wp.onclick=()=>{if(confirm("Erase ALL Javis data?")){S=blank();save();render()}};b.append(ex,cp,ta,rs,fi,wp);m.append(b);
+ m.append(h("div","pn mut","Security: Javis cannot send, buy, publish or delete outside this app. WhatsApp, calendar and share only open a screen for you to confirm. Data is stored on this device only; there is no cloud sync."))}
+function vMore(m){const g=h("div","grid");[["proj","Projects"],["mem","Memory"],["files","Files"],["voice","Voice control"],["sys","System"],["set","Settings"]].forEach(([k,l])=>{const b=h("button","s",l);b.style.minHeight="64px";b.onclick=()=>{tab=k;render()};g.append(b)});m.append(g)}
+
+/* ---------- core animation ---------- */
+let raf=0,lastT=0;
+function rgb(h){const n=parseInt(h.slice(1),16);return((n>>16)&255)+","+((n>>8)&255)+","+(n&255)}
+function startCore(){cancelAnimationFrame(raf);const cv=$("#cv");if(!cv)return;const c=cv.getContext("2d"),A=rgb(S.acc),B=rgb(S.acc2||"#2b7bff");
+ const f=t=>{if(!$("#cv")||document.hidden){raf=0;return}
+  if(S.anim==="reduced"&&t-lastT<66){raf=requestAnimationFrame(f);return}lastT=t;
+  const W=600,cx=300,cy=300,s=STATE,k=S.anim==="reduced"?.6:1;
+  const amp=k*(s==="listening"?.55+.45*Math.sin(t/110):s==="speaking"?.5+.5*Math.abs(Math.sin(t/85+Math.sin(t/230))):s==="thinking"?.35:.12);
+  c.clearRect(0,0,W,W);c.lineCap="round";
+  for(let i=0;i<4;i++){const r=95+i*38,sp=(i%2?-1:1)*(s==="thinking"?3:1)*(i+1)*.0004;c.strokeStyle="rgba("+A+","+(.25+.12*i+.3*amp*(i===3))+")";c.lineWidth=2+(i===1?2:0);
+   for(let a=0;a<3;a++){c.beginPath();c.arc(cx,cy,r,t*sp+a*2.09,t*sp+a*2.09+1.2+i*.1);c.stroke()}}
+  const N=72;for(let i=0;i<N;i++){const an=i/N*6.283,n=Math.sin(i*1.7+t/140)*.5+.5,len=8+(s==="idle"?3:22*amp*n);c.strokeStyle="rgba("+B+","+(.5+.4*n)+")";c.lineWidth=3;c.beginPath();c.moveTo(cx+Math.cos(an)*250,cy+Math.sin(an)*250);c.lineTo(cx+Math.cos(an)*(250-len),cy+Math.sin(an)*(250-len));c.stroke()}
+  const g=c.createRadialGradient(cx,cy,5,cx,cy,70+35*amp);g.addColorStop(0,"rgba(235,252,255,.95)");g.addColorStop(.35,"rgba("+A+",.55)");g.addColorStop(1,"rgba("+A+",0)");c.fillStyle=g;c.beginPath();c.arc(cx,cy,70+35*amp,0,6.283);c.fill();
+  c.strokeStyle="rgba("+A+",.5)";c.lineWidth=1;c.beginPath();c.arc(cx,cy,60,0,6.283);c.stroke();
+  if(S.anim==="off"){raf=0;return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+function boot(){if(S.anim==="off"||S.th==="low")return;const o=h("div");o.id="boot";const L=["JAVIS CORE ........ ONLINE","MEMORY ........... "+S.mem.length+" ENTRIES","TASKS ............ "+open().length+" OPEN","VOICE IN ......... "+({android:"ANDROID",claude:"CLAUDE",browser:"BROWSER",none:"NONE"})[V.mode],"AI LINK .......... "+(hasSample?"CLAUDE":gkey()?"GEMINI":"NOT CONNECTED")];
+ document.body.append(o);let i=0;const t=setInterval(()=>{o.textContent=L.slice(0,++i).join("\n");if(i>=L.length){clearInterval(t);setTimeout(()=>o.remove&&o.remove(),500)}},230);o.onclick=()=>{clearInterval(t);o.remove&&o.remove()}}
+function render(){const m=$("#main");const keep=document.activeElement&&document.activeElement.id==="in";m.replaceChildren();
+ ({home:vHome,chat:vChat,agents:vAgents,tasks:vTasks,more:vMore,proj:vProj,mem:vMem,files:vFiles,voice:vVoice,sys:vSys,set:vSet,research:vChat,business:vChat,planning:vChat,writing:vChat,coding:vChat})[tab](m);
+ const n=$("#nav");n.replaceChildren();[["home","Home"],["chat","Chat"],["agents","Agents"],["tasks","Tasks"],["more","More"]].forEach(([k,l])=>{const on=k===tab||(k==="more"&&["proj","mem","files","voice","sys","set"].includes(tab));const b=h("button",on?"on":"",l);b.onclick=()=>{tab=k;render()};n.append(b)});
+ $("#st").textContent=(proj()?proj().n+" · ":"")+(AIS?(AIS.ok?"AI ✓":"AI ✗"):hasSample||gkey()?"AI ?":"AI –")+" · MIC "+(V.mode==="none"?"–":"✓")}
+if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+applyTheme();render();$("#stopf").onclick=stopAll;initVoice().then(boot);
+</script></body></html>
