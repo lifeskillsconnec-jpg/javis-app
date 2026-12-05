@@ -27,7 +27,7 @@ jobs:
         run: |
           cat www/parts/p*.html > www/index.html
           echo "ddced5e3efa262391c5c3e410b75bea66b484bcdabff1a791334d8f1cc7e15b1  www/index.html" | sha256sum -c -
-      - run: pip install pillow && python tools/prepare_web.py ${{ github.run_number }}
+      - run: pip install pillow && python tools/prepare_web.py ${{ github.run_number }} && python tools/rebrand.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: www }

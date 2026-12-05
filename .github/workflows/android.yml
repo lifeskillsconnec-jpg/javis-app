@@ -22,8 +22,8 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - name: Prepare web assets
-        run: pip install pillow && python tools/prepare_web.py ${{ github.run_number }}
+      - name: Prepare web assets and apply TITUN identity
+        run: pip install pillow && python tools/prepare_web.py ${{ github.run_number }} && python tools/rebrand.py
       - run: npm install
       - run: npx cap add android
       - run: python tools/patch_android.py ${{ github.run_number }}
@@ -44,4 +44,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Javis.apk --title "Javis (build ${{ github.run_number }})" --notes "Debug-signed APK, build ${{ github.run_number }}."
+          gh release create latest Javis.apk --title "TITUN (build ${{ github.run_number }})" --notes "Debug-signed APK, build ${{ github.run_number }}."
