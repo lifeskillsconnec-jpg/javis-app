@@ -1,0 +1,71 @@
+  case"stop":stopSpeak();S.hands=false;save();return render();
+  case"listen":return listen();
+  case"nav":if(["research","business","planning","writing","coding"].includes(it.to)){ag=it.to;tab="chat"}else tab=it.to;render();return speak("Opening "+it.to+".");
+  case"agent":ag=it.a==="main"?"auto":it.a;render();return say(it.a==="main"?"Back to Javis.":AG[it.a][0]+" agent active.");
+  case"repeat":{const l=[...S.chat].reverse().find(x=>x.r==="a"&&!x.err);return l?speak(l.t,true):say("I have nothing to repeat yet.")}
+  case"task":if(!it.title){PEND={ask:1,go:r=>{const i=intent("add a task "+r,Date.now());S.tasks.unshift({id:uid(),t:i.title||r,s:0,p:S.ap,due:i.due});save();say("Task added.")}};return say("What is the task?")}
+   S.tasks.unshift({id:uid(),t:it.title,s:0,p:S.ap,due:it.due});save();return say("Task added: "+it.title+(it.due?", due "+it.due:"")+".");
+  case"tasklist":{const o=open();return say(o.length?"You have "+o.length+" open tasks. "+o.slice(0,5).map((t,i)=>(i+1)+": "+t.t+(t.due?", due "+t.due:"")).join(". ")+".":"You have no open tasks.")}
+  case"complete":{const o=open();const t=it.q?o.find(x=>it.q.split(" ").every(w=>x.t.toLowerCase().includes(w))):o[0];if(!t)return say("I couldn't find that task.");t.s=4;save();return say("Marked done: "+t.t+".")}
+  case"note":if(!it.text){PEND={ask:1,go:r=>{S.mem.unshift({id:uid(),t:r,c:it.cat,pin:false,p:S.ap});save();say("Saved.")}};return say("What should I save?")}
+   S.mem.unshift({id:uid(),t:it.text,c:it.cat,pin:false,p:S.ap});save();return say("Saved as "+it.cat+".");
+  case"savelast":{const l=[...S.chat].reverse().find(x=>x.r==="a"&&!x.err);if(!l)return say("Nothing to save yet.");S.mem.unshift({id:uid(),t:l.t.slice(0,1500),c:"note",pin:false,p:S.ap});save();return say("Saved my last answer.")}
+  case"find":{const w=it.q.split(" ").filter(x=>x.length>2);const r=S.mem.filter(m=>w.some(x=>m.t.toLowerCase().includes(x))).slice(0,3);return say(r.length?"I found "+r.length+". "+r.map(m=>m.t.slice(0,160)).join(". Next: "):"I found nothing about "+it.q+".")}
+  case"mktasks":{const l=[...S.chat].reverse().find(x=>x.r==="a"&&!x.err);return l?mkTasks(l.t):say("Nothing to convert yet.")}
+  case"del":PEND={go:()=>{if(/task/.test(it.what)||it.what==="everything")S.tasks=[];if(/note|memor|everything/.test(it.what))S.mem=[];save();say("Deleted.")}};return say("Delete all "+it.what+"? Say yes to confirm, or no to cancel.");
+  case"ai":S.chat.pop();return send(it.text,it.a)}}
+
+/* ---------- views ---------- */
+function agentChips(){const c=h("div","chips");[["auto","Auto"]].concat(Object.keys(AG).map(k=>[k,AG[k][0]])).forEach(([k,l])=>{const b=h("button",ag===k?"s on":"s",l);b.onclick=()=>{ag=k;render()};c.append(b)});return c}
+function inputRow(){const r=h("div","row");const ta=h("textarea");ta.id="in";ta.rows=2;ta.placeholder="Type or say an instruction…";ta.value=draft;ta.oninput=()=>draft=ta.value;
+ const go=h("button","p",busy?"…":"Send");go.disabled=busy;go.onclick=()=>{const t=ta.value.trim();if(!t)return;draft="";heard(t)};
+ const pc=h("button","s","📎");pc.onclick=()=>{tab="files";render()};r.append(ta,pc,go);return r}
+function msg(x,compact){const b=h("div","b "+x.r);if(x.r==="a")b.append(h("div","lb",(AG[x.agent]||AG.main)[0]));b.append(h("div","tx",compact?x.t.slice(0,220)+(x.t.length>220?"…":""):x.t));
+ if(!compact&&x.r==="a"&&!x.err&&x.t!=="Processing…"){const ac=h("div","row");ac.style.marginTop="6px";
+  const sv=h("button","s","Save");sv.onclick=()=>{S.mem.unshift({id:uid(),t:x.t.slice(0,1500),c:"note",pin:false,p:S.ap});save();sv.textContent="Saved ✓"};
+  const tk=h("button","s","Tasks");tk.onclick=()=>mkTasks(x.t);const sp=h("button","s","🔊");sp.onclick=()=>speak(x.t,true);
+  const sh=h("button","s","Share");sh.onclick=async()=>{try{if(navigator.share)await navigator.share({text:x.t});else{await navigator.clipboard.writeText(x.t);sh.textContent="Copied ✓"}}catch(e){}};
+  const wa=h("a","s","WhatsApp");wa.href="https://wa.me/?text="+encodeURIComponent(x.t.slice(0,1500));wa.target="_blank";wa.rel="noopener";ac.append(sv,tk,sp,sh,wa);b.append(ac)}return b}
+function vHome(m){
+ const c=h("div","core");const cv=h("canvas");cv.id="cv";cv.width=600;cv.height=600;c.append(cv,h("div",null,"")); c.lastChild.id="stl";c.append(h("div",null,""));c.lastChild.id="live";m.append(c);setState(STATE);hud();
+ const r=h("div","row");r.style.justifyContent="center";r.style.alignItems="center";
+ const mic=h("button","s","🎤");mic.id="mic";mic.onclick=listen;mic.classList.toggle("act",V.on);
+ const hf=h("button",S.hands?"s on":"s",S.hands?"Hands-free: ON":"Hands-free: off");hf.onclick=()=>{S.hands=!S.hands;save();render();if(S.hands&&!V.on)listen()};
+ const st=h("button","s","■ Stop");st.onclick=()=>{S.hands=false;stopSpeak();stopListen();render()};
+ const bf=h("button","s","BRIEFING");bf.onclick=briefing;r.append(hf,mic,st,bf);m.append(r);
+ m.append(agentChips());
+ const ov=h("div","grid");const p1=h("div","pn");p1.append(h("div","lb","Tasks"));
+ const o=open();p1.append(h("div","tx",o.length+" open"));o.slice(0,3).forEach(t=>p1.append(h("div","mut","• "+t.t.slice(0,40))));p1.onclick=()=>{tab="tasks";render()};
+ const p2=h("div","pn");p2.append(h("div","lb","Project"));p2.append(h("div","tx",proj()?proj().n:"None active"));p2.append(h("div","mut",S.proj.length+" total · "+S.mem.length+" memories"));p2.onclick=()=>{tab="proj";render()};
+ ov.append(p1,p2);m.append(ov);
+ const cv2=h("div","pn");cv2.append(h("div","lb","Conversation"));const lg=h("div","log");S.chat.slice(-3).forEach(x=>lg.append(msg(x,true)));if(!S.chat.length)lg.append(h("div","mut","Say “Hey Javis” or tap the mic. Try: “add a task for tomorrow to call the supplier”."));cv2.append(lg);cv2.onclick=e=>{if(e.target.tagName==="DIV"||e.target.className.includes("b")){tab="chat";render()}};m.append(cv2);
+ m.append(inputRow());startCore()}
+function vChat(m){m.append(agentChips());const lg=h("div","log");if(!S.chat.length)lg.append(h("div","pn mut","No messages yet. Use the Home mic, or type below."));S.chat.slice(-40).forEach(x=>lg.append(msg(x)));m.append(lg);m.append(inputRow());setTimeout(()=>lg.lastElementChild&&lg.lastElementChild.scrollIntoView({block:"end"}),0)}
+function vAgents(m){Object.keys(AG).forEach(k=>{const c=h("div","pn item");const d=h("div","tx",AG[k][0]);d.append(h("div","mut",AG[k][1].split(":")[0]+" — "+AG[k][1].split(":").slice(1).join(":").trim().slice(0,90)));c.append(d);
+ const b=h("button",ag===k?"s on":"s",ag===k?"Active":"Activate");b.onclick=()=>{ag=k;draft=START[k]||"";tab="chat";render()};c.append(b);m.append(c)})}
+function vTasks(m){
+ const r=h("div","row");const i=h("input");i.type="text";i.placeholder="New task…";i.style.flex="1";const dd=h("input");dd.type="date";
+ const add=h("button","p","Add");add.onclick=()=>{if(i.value.trim()){S.tasks.unshift({id:uid(),t:i.value.trim(),s:0,p:S.ap,due:dd.value});save();render()}};r.append(i,dd,add);m.append(r);
+ if(!S.tasks.length)m.append(h("div","pn mut","No tasks. Say “add a task for tomorrow to…”."));
+ const today=ld(new Date());
+ S.tasks.slice().sort((a,b)=>(a.s===4)-(b.s===4)||(a.due||"9").localeCompare(b.due||"9")).forEach(t=>{const c=h("div","pn item"),od=t.due&&t.due<today&&t.s!==4;
+  const d=h("div","tx",t.t);const pr=S.proj.find(p=>p.id===t.p);const mt=[pr&&pr.n,t.due&&((od?"OVERDUE ":"due ")+t.due)].filter(Boolean).join(" · ");if(mt)d.append(h("div",od?"mut bad":"mut",mt));c.append(d);
+  const s=h("button","s",ST[t.s]);if(t.s===4)s.classList.add("on");s.onclick=()=>{t.s=(t.s+1)%ST.length;save();render()};c.append(s);
+  if(t.due){const a=h("a","s","📅");const n=new Date(t.due+"T00:00:00");n.setDate(n.getDate()+1);const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0");a.href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(t.t)+"&dates="+t.due.replace(/-/g,"")+"/"+f(n);a.target="_blank";a.rel="noopener";c.append(a)}
+  const x=h("button","s","✕");x.onclick=()=>{if(confirm("Delete task?")){S.tasks=S.tasks.filter(y=>y!==t);save();render()}};c.append(x);m.append(c)})}
+function vProj(m){const r=h("div","row");const i=h("input");i.type="text";i.placeholder="New project…";const add=h("button","p","Add");add.onclick=()=>{if(i.value.trim()){const id=uid();S.proj.unshift({id,n:i.value.trim(),notes:""});S.ap=id;save();render()}};r.append(i,add);m.append(r);
+ S.proj.forEach(p=>{const c=h("div","pn");c.style.cssText+=";display:flex;flex-direction:column;gap:6px";const n=S.tasks.filter(t=>t.p===p.id);c.append(h("div","tx",p.n+(S.ap===p.id?"  ● active":"")),h("div","mut",n.filter(t=>t.s===4).length+"/"+n.length+" tasks done"));
+  const ta=h("textarea");ta.rows=3;ta.value=p.notes;ta.placeholder="Goals, decisions, status…";ta.onchange=()=>{p.notes=ta.value;save()};c.append(ta);
+  const rr=h("div","row");const a=h("button","s",S.ap===p.id?"Deactivate":"Activate");a.onclick=()=>{S.ap=S.ap===p.id?null:p.id;save();render()};
+  const br=h("button","s","Brief me");br.onclick=()=>{S.ap=p.id;save();tab="chat";render();heard("summarise my project")};
+  const d=h("button","s","Delete");d.onclick=()=>{if(confirm("Delete project?")){S.proj=S.proj.filter(x=>x!==p);if(S.ap===p.id)S.ap=null;save();render()}};rr.append(a,br,d);c.append(rr);m.append(c)})}
+function vMem(m){const r=h("div","row");const ta=h("textarea");ta.rows=2;ta.placeholder="Save a note, decision or preference…";const cs=h("select");["note","preference","decision","fact"].forEach(c=>cs.append(new Option(c,c)));
+ const add=h("button","p","Save");add.onclick=()=>{if(ta.value.trim()){S.mem.unshift({id:uid(),t:ta.value.trim(),c:cs.value,pin:false,p:S.ap});save();render()}};r.append(ta,cs,add);m.append(r);
+ m.append(h("div","mut","No passwords, card numbers or API keys. Relevant notes are sent to the AI."));
+ const f=h("input");f.type="text";f.placeholder="Search…";f.value=q;f.oninput=()=>{q=f.value;ls()};m.append(f);const bx=h("div","log");m.append(bx);
+ function ls(){bx.replaceChildren();const rs=S.mem.filter(x=>!q||x.t.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.pin-a.pin);if(!rs.length)bx.append(h("div","pn mut","Nothing saved."));
+  rs.forEach(x=>{const c=h("div","pn item");const d=h("div","tx",x.t.slice(0,500));d.prepend(h("div","lb",x.c));c.append(d);
+   const pn=h("button","s",x.pin?"📌":"📍");pn.onclick=()=>{x.pin=!x.pin;save();ls()};const e=h("button","s","Edit");e.onclick=()=>{const v=prompt("Edit note",x.t);if(v!=null&&v.trim()){x.t=v.trim();save();ls()}};
+   const dl=h("button","s","✕");dl.onclick=()=>{if(confirm("Delete?")){S.mem=S.mem.filter(y=>y!==x);save();ls()}};c.append(pn,e,dl);bx.append(c)})}ls()}
+function vFiles(m){const c=h("div","pn");c.append(h("div","lb","Attach to next message"));
+ c.append(h("div","mut","Text, CSV, JSON, code: always. Images and PDF (up to 3 MB): only with a Gemini key. Word and Excel: not supported yet."));
