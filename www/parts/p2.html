@@ -1,0 +1,71 @@
+ if(/^(stop|cancel|quiet|be quiet|enough|shut up|stop (speaking|talking|reading))$/.test(l))return{k:"stop"};
+ if(/^(yes|yeah|yep|confirm|do it|go ahead)$/.test(l))return{k:"yes"};
+ if(/^(no|nope|don'?t|never mind)$/.test(l))return{k:"no"};
+ if(/^(listen|start listening|listen to me|answer me)$/.test(l))return{k:"listen"};
+ if(/^(brief me|give me (a|my) briefing|daily briefing|status report|good (morning|afternoon|evening))$/.test(l))return{k:"brief"};
+ if(m=l.match(/^(?:switch|change|set|use)\s+(?:to\s+)?(?:the\s+)?(hud|modern|low[- ]power)(?:\s+theme|\s+mode)?$/))return{k:"theme",t:m[1].replace(/^low.*/,"low")};
+ if(m=l.match(/^(?:speak|talk|sound)\s+(?:more\s+)?(calm|calmly|professional|professionally|energetic|energetically)$/))return{k:"vstyle",v:m[1].startsWith("calm")?"calm":m[1].startsWith("prof")?"pro":"energetic"};
+ if(/^(mute|be silent|silent mode)$/.test(l))return{k:"mute"};
+ if(/^(unmute|speak again|voice on)$/.test(l))return{k:"unmute"};
+ if(/\b(pending|outstanding|overdue)\b.*\btasks?\b|\btask summary\b|\bwhat are my tasks\b|\b(read|list) (me )?(my )?tasks\b/.test(l))return{k:"tasklist"};
+ if(m=l.match(/^(?:open|go to|show|take me to|switch to)\s+(?:the\s+|my\s+)*(home|research|business|planning|writing|coding|code|tasks?|projects?|memory|notes|settings|agents|files|system|voice|conversation|chat)(?:\s+(?:screen|page|section|agent))?$/))return{k:"nav",to:NAVS[m[1]]};
+ if(/^(go home|home|go back|open javis)$/.test(l))return{k:"nav",to:"home"};
+ if(m=l.match(/^(?:activate|switch to|use|enable)\s+(?:the\s+)?(research|business|planning|writing|coding|admin|administration|marketing|productivity)\s+agent$/))return{k:"agent",a:m[1]==="administration"?"admin":m[1]};
+ if(/^(?:return to|back to|go back to)\s+javis$/.test(l))return{k:"agent",a:"main"};
+ if(/\b(repeat|say (that )?again|read (that|it|this|your answer)( aloud| out loud)?|read aloud)\b/.test(l))return{k:"repeat"};
+ if(m=t.match(/^(?:create|add|make|new|set up)\s+(?:a\s+|an\s+)?(?:new\s+)?(?:task|to-?do|reminder)\b[\s,:]*(.*)$/i)){
+  const due=dueOf(m[1],now);const title=m[1].replace(/\b(?:(?:for|on|by)\s+)?(?:today|tomorrow|next week|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/ig,"").replace(/^[\s,:]*(?:to|called|named|that says|for)\s+/i,"").replace(/\s+/g," ").trim();
+  return{k:"task",title,due}}
+ if(m=l.match(/^(?:mark|set)\s+(.*?)\s+(?:as\s+)?(?:complete|completed|done|finished)$/)||l.match(/^(?:complete|finish)\s+(.*)$/))return{k:"complete",q:m[1].replace(/\b(this|that|the|my|it|task|first)\b/g,"").trim()};
+ if(/prioriti[sz]e (my )?tasks|what should i (do|focus)/.test(l))return{k:"ai",a:"productivity",text:"Prioritise my open tasks. Give the first three to do now and why."};
+ if(/plan my day|organi[sz]e my day/.test(l))return{k:"ai",a:"productivity",text:"Help me plan my day using my open tasks. Keep it short and realistic."};
+ if(/summari[sz]e (my |this )?project|project history/.test(l))return{k:"ai",a:"planning",text:"Summarise this project's history and current status, and the next three actions."};
+ if(/organi[sz]e this project/.test(l))return{k:"ai",a:"planning",text:"Organise this project into milestones and tasks."};
+ if(/(turn|convert|make).*(discussion|answer|this|that|conversation).*tasks?/.test(l))return{k:"mktasks"};
+ if(m=t.match(/^(?:create|make|add|write)\s+(?:a\s+)?(?:new\s+)?note\b[\s,:]*(?:that\s+|saying\s+)?(.*)$/i))return{k:"note",text:m[1],cat:"note"};
+ if(m=t.match(/^remember\s+(?:this\s+)?(decision|that)?[\s,:]*(.*)$/i))return{k:"note",text:m[2],cat:/decision/i.test(m[1]||"")?"decision":"note"};
+ if(m=t.match(/^save this(?: information)?[\s,:]*(.*)$/i))return m[1]?{k:"note",text:m[1],cat:"note"}:{k:"savelast"};
+ if(m=l.match(/^(?:find|search|recall|look up|search for)\s+(?:my\s+)?(?:previous\s+|old\s+)?(?:notes?|memory|memories)?\s*(?:about|on|for|of)?\s*(.+)$/))return{k:"find",q:m[1]};
+ if(m=l.match(/^(?:delete|erase|clear)\s+(?:all\s+)?(?:my\s+)?(tasks|notes|memory|memories|everything)$/))return{k:"del",what:m[1]};
+ return{k:"ai",text:t}}
+//</INTENT>
+const AG={
+main:["Javis","Main Javis coordinator: plan, prioritise and give next concrete actions; name the specialist agent that should take over when useful.",/./],
+research:["Research","Research analyst: separate verified facts, estimates, assumptions and opinions. You have no live internet, so never invent sources, URLs or statistics; say what must be verified and how.",/research|find out|compare|competitor|market size|statistic|evidence/],
+business:["Business","Business development advisor (South Africa, R0 budget first): feasibility, model, risks, first customers, validation steps. Challenge weak ideas directly.",/business|idea|venture|startup|customer|supplier|partner|revenue|profit|pricing/],
+planning:["Planning","Project planner: break goals into milestones and tasks with order, dependencies and deadlines; end with a short task list.",/\bplan\b|project|milestone|deadline|roadmap|steps/],
+writing:["Writing","Writer: draft clear professional documents, emails, proposals and messages ready to use.",/write|draft|letter|email|proposal|report|rewrite|proofread|summari[sz]e/],
+coding:["Coding","Software engineer: working minimal mobile-friendly code with brief explanation; prefer free tools.",/\bcode\b|bug|script|python|javascript|html|css|\bapi\b|function|error/],
+admin:["Admin","Administration assistant: organise days and weeks, checklists, forms and follow-ups. Concise and practical.",/today|tomorrow|week|checklist|remind|admin|form\b|follow.?up|agenda/],
+marketing:["Marketing","Marketing strategist: positioning, branding, content and low-cost customer acquisition.",/marketing|brand|social media|content|advert|campaign|logo|instagram|facebook/],
+productivity:["Productivity","Personal productivity coach: prioritise, time-block and cut distractions using the owner's open tasks. Direct and brief.",/productiv|prioriti|focus|my day/]};
+const START={research:"Research: ",business:"Business idea: ",planning:"Plan this goal: ",writing:"Draft: ",coding:"Code help: ",admin:"Organise: ",marketing:"Marketing for: ",productivity:"Prioritise my tasks",main:""};
+const ST=["inbox","planned","doing","waiting","done"],KEY="javis_v4",KK="javis_key";
+const blank=()=>({mem:[],tasks:[],proj:[],chat:[],calls:0,ap:null,rate:1,hands:false,bk:0,th:"hud",acc:"#19e3ff",acc2:"#2b7bff",anim:"full",vs:"pro",vn:"",spk:true,ghm:"openai/gpt-4.1-mini"});
+let S=blank(),storeOK=true;
+try{const r=localStorage.getItem(KEY)||localStorage.getItem("javis_v3");if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){storeOK=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}};
+const gkey=()=>{try{return localStorage.getItem(KK)||""}catch(e){return""}};
+const ld=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const VS={calm:{r:.9,p:.95},pro:{r:1,p:1},energetic:{r:1.15,p:1.1}};
+let CANCEL=0,ABORT=null;
+function applyTheme(){const r=document.documentElement;r.dataset.th=S.th;r.style.setProperty("--c",S.acc);r.style.setProperty("--c2",S.acc2||"#2b7bff")}
+function stopAll(){CANCEL++;S.hands=false;stopSpeak();stopListen();try{ABORT&&ABORT.abort()}catch(e){}busy=false;setState("idle");render()}
+const uid=()=>Date.now()+Math.random();
+let tab="home",ag="auto",busy=false,draft="",att=null,STATE="idle",AIS=null,PEND=null,V={mode:"none",on:false,part:""},spk=0,hasSample=false,q="";
+const proj=()=>S.proj.find(p=>p.id===S.ap);
+const open=()=>S.tasks.filter(t=>t.s!==4);
+function toast(m){const e=$("#toast");e.textContent=m;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3500)}
+const clean=t=>t.replace(/[*#`_>|]/g,"").replace(/\s+/g," ").trim();
+function setState(s){STATE=s;const sb=$("#stopf");if(sb)sb.style.display=(s!=="idle"||busy)?"block":"none";if(S.anim==="off"&&$("#cv"))startCore();const e=$("#stl");if(e)e.textContent={idle:"STANDBY",listening:"LISTENING",thinking:"PROCESSING",speaking:"SPEAKING"}[s];const m=$("#mic");if(m)m.classList.toggle("act",s==="listening")}
+
+/* ---------- AI ---------- */
+async function askAI(prompt,tier,onT,file){
+ ABORT=typeof AbortController!=="undefined"?new AbortController():null;
+ const sm=await use("sample");
+ if(sm){if(file&&!file.text)throw new Error("In Claude view only text files are supported.");
+  const r=await sm(prompt+(file&&file.text?"\nFILE ("+file.name+"):\n"+file.text:""),{modelTier:tier==="quick"?"quick":"default",cache:false,onText:u=>onT&&onT(u.text)});
+  AIS={ok:true,m:"Claude",at:Date.now()};return r.text}
+ const k=gkey();if(!k)throw new Error("No AI connected. In Settings add a free Gemini key, or open Javis inside Claude.");
+ const parts=[{text:prompt+(file&&file.text?"\nFILE ("+file.name+"):\n"+file.text:"")}];
+ if(file&&file.b64)parts.push({inlineData:{mimeType:file.mime,data:file.b64}});
