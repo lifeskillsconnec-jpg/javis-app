@@ -38,3 +38,4 @@ for f in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):  # cyan 187d
     h, s, v = Image.open(fp).convert('RGB').convert('HSV').split()
     Image.merge('HSV', (h.point(lambda x: (x + 141) % 256), s, v)).convert('RGB').save(fp)
 print('TITUN identity applied')
+exec(open('tools/providers.py', encoding='utf-8').read())
